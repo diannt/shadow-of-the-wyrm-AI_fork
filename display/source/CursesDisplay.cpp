@@ -313,6 +313,13 @@ pair<bool, string> CursesDisplay::create()
       creation_success = false;
     }
 
+#ifdef ENABLE_NEURO
+    if (TERMINAL_MAX_COLS >= 120) {
+      neuro_panel_ = newwin(TERMINAL_MAX_ROWS, 40, 0, 80);
+      if (neuro_panel_) box(neuro_panel_, 0, 0);
+    }
+#endif
+
     refresh();
   }
 
@@ -874,6 +881,27 @@ ClassIdentifier CursesDisplay::internal_class_identifier() const
 {
   return ClassIdentifier::CLASS_ID_CURSES_DISPLAY;
 }
+
+#ifdef ENABLE_NEURO
+void CursesDisplay::update_neuro_panel(const std::vector<std::string>& lines)
+{
+  if (!neuro_panel_) return;
+  werase(neuro_panel_);
+  box(neuro_panel_, 0, 0);
+
+  // Title.
+  mvwprintw(neuro_panel_, 0, 2, " Aldric's thoughts ");
+
+  int row = 1;
+  for (auto it = lines.rbegin(); it != lines.rend() && row < TERMINAL_MAX_ROWS - 1; ++it, ++row) {
+    // Truncate to panel width minus borders.
+    std::string text = *it;
+    if (text.length() > 36) text = text.substr(0, 33) + "...";
+    mvwprintw(neuro_panel_, row, 1, "%s", text.c_str());
+  }
+  wrefresh(neuro_panel_);
+}
+#endif
 
 #ifdef UNIT_TESTS
 #include "unit_tests/CursesDisplay_test.cpp"

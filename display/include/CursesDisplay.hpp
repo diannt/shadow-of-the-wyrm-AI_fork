@@ -1,5 +1,7 @@
 #pragma once
 #include <deque>
+#include <string>
+#include <vector>
 #include "curses.hpp"
 #include "Display.hpp"
 #include "CursesPromptProcessor.hpp"
@@ -136,4 +138,13 @@ class CursesDisplay : public Display
     CursesPromptProcessor prompt_processor;
     bool can_use_colour;
     bool initialized;
+
+#ifdef ENABLE_NEURO
+  public:
+    // Draw LLM thought log into the right-side panel (cols 80-119).
+    // Only active when terminal is >= 120 cols wide.
+    void update_neuro_panel(const std::vector<std::string>& lines);
+  protected:
+    WINDOW* neuro_panel_ = nullptr;
+#endif
 };
