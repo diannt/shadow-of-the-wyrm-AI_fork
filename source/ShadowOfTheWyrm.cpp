@@ -148,11 +148,12 @@ int main(int argc, char* argv[])
       ControllerPtr controller = display_details.second;
 
 #ifdef ENABLE_NEURO
-      // Swap in the LLM keyboard controller when neuro_enabled=1 in swyrm.ini.
+      // Initialise the LLM controller but keep the curses controller for menus.
+      // The actual swap to LLM happens on the first player game-turn (see Game.cpp).
       if (settings.get_setting_as_bool("neuro_enabled")) {
         auto llm_ctrl = std::make_shared<LLMKeyboardController>();
         StreamerPersona::instance().init(llm_ctrl);
-        controller = llm_ctrl;
+        // Do NOT swap controller here — menus still need curses input.
       }
 #endif
 

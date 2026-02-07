@@ -27,6 +27,12 @@ class StreamerPersona
     // Called once at startup with the controller to enqueue into.
     void init(std::shared_ptr<LLMKeyboardController> controller);
 
+    // Returns the LLM controller (for late-binding into the player strategy).
+    std::shared_ptr<LLMKeyboardController> get_controller() const { return controller_; }
+
+    // True after init() has been called successfully.
+    bool is_initialized() const { return initialized_; }
+
     // Called each player turn.  Blocks until LLM responds.
     void decide(std::shared_ptr<Creature> player,
                 std::shared_ptr<Map> current_map,
@@ -57,6 +63,14 @@ class StreamerPersona
 
     std::string collection_name_; // e.g. "wyrm_lore"
     bool initialized_ = false;
+
+    // HP tracking for outcome feedback.
+    int prev_hp_ = -1;
+
+    // Repeat-action stall detection.
+    int last_key_ = 0;
+    int repeat_count_ = 0;
+    static constexpr int MAX_REPEAT = 3;
 };
 
 #endif // ENABLE_NEURO
