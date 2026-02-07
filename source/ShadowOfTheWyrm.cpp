@@ -17,6 +17,10 @@
 #include "common.hpp"
 #include "global_prototypes.hpp"
 #include "CursesKeyboardController.hpp"
+#ifdef ENABLE_NEURO
+#include "LLMKeyboardController.hpp"
+#include "StreamerPersona.hpp"
+#endif
 
 #include "Conversion.hpp"
 #include "CursesDisplay.hpp"
@@ -142,6 +146,15 @@ int main(int argc, char* argv[])
 
       DisplayPtr display = display_details.first;
       ControllerPtr controller = display_details.second;
+
+#ifdef ENABLE_NEURO
+      // Swap in the LLM keyboard controller when neuro_enabled=1 in swyrm.ini.
+      if (settings.get_setting_as_bool("neuro_enabled")) {
+        auto llm_ctrl = std::make_shared<LLMKeyboardController>();
+        StreamerPersona::instance().init(llm_ctrl);
+        controller = llm_ctrl;
+      }
+#endif
 
       string sound_id = settings.get_setting(Setting::SOUND);
       bool enable_sound = settings.get_setting_as_bool(Setting::SOUND_ENABLED);
