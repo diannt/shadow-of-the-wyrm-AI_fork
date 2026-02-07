@@ -55,7 +55,7 @@ project "ShadowOfTheWyrm"
   -- TODO: Once premake supports per-configuration exclude lists,
   -- create MapTester/SaveConverter configurations that exclude the appropriate
   -- files.
-  excludes { "source/SaveConverter.cpp", "source/MapTester.cpp" }
+  excludes { "source/SaveConverter.cpp", "source/MapTester.cpp", "tools/**" }
 
   includedirs { "include",
                 "controller/include",
@@ -117,6 +117,8 @@ project "ShadowOfTheWyrm"
                 "world/seasons/include",
                 "world/tiles/include",
                 "world/tiles/features/include",
+                "neuro/include",
+                "third_party",
                 _OPTIONS["lua_include"]
                 }
   excludes { "**_test.cpp" }
@@ -131,9 +133,9 @@ project "ShadowOfTheWyrm"
     excludes { "source/MapTester.cpp", "source/SaveConverter.cpp" }
 
   configuration "CursesDebug"
-    defines { "_DEBUG", "DEBUG", "UNIT_TESTS" }
+    defines { "_DEBUG", "DEBUG", "UNIT_TESTS", "ENABLE_NEURO" }
     flags { "Symbols" }
-    links { "gtest" }
+    links { "gtest", "curl" }
     excludes { "source/MapTester.cpp", "source/SaveConverter.cpp" }
   
   configuration "Release"
@@ -175,3 +177,22 @@ project "ShadowOfTheWyrm"
                         "cp LICENSE sotw",
                         "tar cvzf ShadowOfTheWyrm-Linux.tar.gz sotw"}
 
+-- LoreIngestor: standalone tool for RAG lore ingestion (Phase 4)
+project "LoreIngestor"
+  kind "ConsoleApp"
+  language "C++"
+  files { "tools/LoreIngestor.cpp" }
+  includedirs { "neuro/include", "third_party" }
+  links { "pthread", "curl" }
+  configuration "Debug"
+    defines { "ENABLE_NEURO" }
+    flags { "Symbols" }
+  configuration "CursesDebug"
+    defines { "ENABLE_NEURO" }
+    flags { "Symbols" }
+  configuration "Release"
+    defines { "ENABLE_NEURO", "NDEBUG" }
+    flags { "Optimize" }
+  configuration "CursesRelease"
+    defines { "ENABLE_NEURO", "NDEBUG" }
+    flags { "Optimize" }
