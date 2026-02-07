@@ -42,7 +42,7 @@ std::pair<int, std::set<KeyModifierType>> LLMKeyboardController::read_char_as_in
     queue_cv_.wait_for(lock, std::chrono::seconds(5),
                        [this] { return !input_queue_.empty(); });
     if (input_queue_.empty()) {
-        return {'y', {}};  // auto-confirm stray prompts
+        return {27, {}};  // ESC to exit sub-menus on timeout
     }
     int key = input_queue_.front();
     input_queue_.pop();
