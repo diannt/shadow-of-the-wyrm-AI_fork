@@ -17,6 +17,10 @@
 #include "common.hpp"
 #include "global_prototypes.hpp"
 #include "CursesKeyboardController.hpp"
+#ifdef ENABLE_NEURO
+#include "LLMKeyboardController.hpp"
+#include "StreamerPersona.hpp"
+#endif
 
 #include "Conversion.hpp"
 #include "CursesDisplay.hpp"
@@ -142,6 +146,16 @@ int main(int argc, char* argv[])
 
       DisplayPtr display = display_details.first;
       ControllerPtr controller = display_details.second;
+
+#ifdef ENABLE_NEURO
+      // Initialise the LLM controller but keep the curses controller for menus.
+      // The actual swap to LLM happens on the first player game-turn (see Game.cpp).
+      if (settings.get_setting_as_bool("neuro_enabled")) {
+        auto llm_ctrl = std::make_shared<LLMKeyboardController>();
+        StreamerPersona::instance().init(llm_ctrl);
+        // Do NOT swap controller here — menus still need curses input.
+      }
+#endif
 
       string sound_id = settings.get_setting(Setting::SOUND);
       bool enable_sound = settings.get_setting_as_bool(Setting::SOUND_ENABLED);

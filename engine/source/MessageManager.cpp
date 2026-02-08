@@ -2,6 +2,9 @@
 #include "Conversion.hpp"
 #include "Game.hpp"
 #include "MessageManager.hpp"
+#ifdef ENABLE_NEURO
+#include "MessageObserver.hpp"
+#endif
 
 using namespace std;
 
@@ -121,7 +124,10 @@ bool MessageManager::add_new_message(const std::string& message_text, const Colo
 	}
 
   message_buffer.add_message(message_text, colour);
-	
+#ifdef ENABLE_NEURO
+  MessageObserver::instance().on_message(message_text);
+#endif
+
 	return true;
 }
 

@@ -4,6 +4,9 @@
 #include "Log.hpp"
 #include "NullKeyboardController.hpp"
 #include "SDLKeyboardController.hpp"
+#ifdef ENABLE_NEURO
+#include "LLMKeyboardController.hpp"
+#endif
 
 using namespace std;
 
@@ -61,10 +64,14 @@ void ControllerFactory::initialize_controller_map()
   ControllerPtr sdlcont = std::make_shared<SDLKeyboardController>();
   #endif
 
-  controller_map = ControllerSerializationMap{ { ClassIdentifier::CLASS_ID_CURSES_KEYBOARD_CONTROLLER, keyboard } 
+  controller_map = ControllerSerializationMap{ { ClassIdentifier::CLASS_ID_CURSES_KEYBOARD_CONTROLLER, keyboard }
   #ifdef ENABLE_SDL
                                                , { ClassIdentifier::CLASS_ID_SDL_KEYBOARD_CONTROLLER, sdlcont }
   #endif
-                                               , { ClassIdentifier::CLASS_ID_NULL_KEYBOARD_CONTROLLER, nullcont } };
+                                               , { ClassIdentifier::CLASS_ID_NULL_KEYBOARD_CONTROLLER, nullcont }
+  #ifdef ENABLE_NEURO
+                                               , { ClassIdentifier::CLASS_ID_LLM_KEYBOARD_CONTROLLER, std::make_shared<LLMKeyboardController>() }
+  #endif
+                                               };
 }
 

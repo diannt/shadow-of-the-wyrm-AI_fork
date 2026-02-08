@@ -56,6 +56,11 @@
 #include "WorldGenerator.hpp"
 #include "WorldMapLocationTextKeys.hpp"
 #include "WorldTimeKeeperCoordinator.hpp"
+#ifdef ENABLE_NEURO
+#include "StreamerPersona.hpp"
+#include "LLMKeyboardController.hpp"
+#include "CursesDisplay.hpp"
+#endif
 
 // Used by serialization code:
 #include "CommandFactoryFactory.hpp"
@@ -992,6 +997,24 @@ ActionCost Game::process_action_for_creature(CreaturePtr current_creature, MapPt
 
         // Display what's been done in the last turn.
         display->refresh_current_window();
+
+#ifdef ENABLE_NEURO
+        if (current_creature->get_is_player() && StreamerPersona::instance().is_initialized()) {
+          // On first player turn, swap the decision strategy's controller from curses to LLM.
+          auto llm_ctrl = StreamerPersona::instance().get_controller();
+          if (llm_ctrl && current_creature->get_decision_strategy()) {
+            auto cur = current_creature->get_decision_strategy()->get_controller();
+            if (cur.get() != llm_ctrl.get()) {
+              current_creature->get_decision_strategy()->set_controller(llm_ctrl);
+            }
+          }
+          // Let the LLM persona decide and enqueue key codes before get_decision() blocks.
+          StreamerPersona::instance().decide(current_creature, current_map, fov_map);
+          // Update split-screen thought panel if display supports it.
+          auto* cd = dynamic_cast<CursesDisplay*>(display.get());
+          if (cd) cd->update_neuro_panel(StreamerPersona::instance().get_chat_log());
+        }
+#endif
 
         // strategy is used for the creature's decision strategy, so use another
         // variable as the strategy for explicitly getting a command.  This might

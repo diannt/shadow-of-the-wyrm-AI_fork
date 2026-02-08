@@ -41,3 +41,8 @@ xerces-c_3_1.dll
 *.dmp
 assets
 ShadowOfTheWyrm-assets.zip
+obj/
+artifacts/
+.claude/
+ShadowOfTheWyrm
+LoreIngestor

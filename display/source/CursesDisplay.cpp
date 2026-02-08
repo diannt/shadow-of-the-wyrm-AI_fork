@@ -1,4 +1,5 @@
 #include <cctype>
+#include <fstream>
 #include <iostream>
 #include <sstream>
 #include <vector>
@@ -313,7 +314,20 @@ pair<bool, string> CursesDisplay::create()
       creation_success = false;
     }
 
+#ifdef ENABLE_NEURO
+    if (TERMINAL_MAX_COLS >= 120) {
+      neuro_panel_ = newwin(TERMINAL_MAX_ROWS, 40, 0, 80);
+      if (neuro_panel_) {
+        box(neuro_panel_, 0, 0);
+        mvwprintw(neuro_panel_, 0, 2, " Aldric's thoughts ");
+      }
+    }
+#endif
+
     refresh();
+#ifdef ENABLE_NEURO
+    if (neuro_panel_) wrefresh(neuro_panel_);
+#endif
   }
 
   return make_pair(creation_success, error_msg);
@@ -608,7 +622,13 @@ MapDisplayArea CursesDisplay::get_map_display_area()
 {
   MapDisplayArea map_display_area;
 
-  map_display_area.set_width(TERMINAL_MAX_COLS);
+#ifdef ENABLE_NEURO
+  // When neuro panel is active, cap map to 80 cols so it doesn't overwrite the panel.
+  int map_w = (neuro_panel_ != nullptr) ? 80 : TERMINAL_MAX_COLS;
+#else
+  int map_w = TERMINAL_MAX_COLS;
+#endif
+  map_display_area.set_width(map_w);
   map_display_area.set_height(TERMINAL_MAX_ROWS - DisplayConstants::ROWS_FOR_MESSAGE_BUFFER_AND_SYNOPSIS);
 
   return map_display_area;
@@ -644,7 +664,12 @@ void CursesDisplay::display_header(const string& header_text, const int current_
 void CursesDisplay::setup_new_screen()
 {
   refresh_terminal_size();
-  WINDOW* screen_window = create_screen(TERMINAL_MAX_ROWS, TERMINAL_MAX_COLS, 0, 0);
+#ifdef ENABLE_NEURO
+  int sw = (neuro_panel_ != nullptr) ? 80 : TERMINAL_MAX_COLS;
+#else
+  int sw = TERMINAL_MAX_COLS;
+#endif
+  WINDOW* screen_window = create_screen(TERMINAL_MAX_ROWS, sw, 0, 0);
 
   screens.push_back(screen_window);
 }
@@ -874,6 +899,50 @@ ClassIdentifier CursesDisplay::internal_class_identifier() const
 {
   return ClassIdentifier::CLASS_ID_CURSES_DISPLAY;
 }
+
+#ifdef ENABLE_NEURO
+void CursesDisplay::update_neuro_panel(const std::vector<std::string>& lines)
+{
+  if (!neuro_panel_) return;
+  werase(neuro_panel_);
+  box(neuro_panel_, 0, 0);
+
+  // Title row.
+  mvwprintw(neuro_panel_, 0, 2, " Aldric's thoughts ");
+
+  // Viewer input section at bottom (3 rows: separator, label, message).
+  int viewer_sep = TERMINAL_MAX_ROWS - 4;
+  int viewer_label = TERMINAL_MAX_ROWS - 3;
+  int viewer_msg_row = TERMINAL_MAX_ROWS - 2;
+  mvwhline(neuro_panel_, viewer_sep, 1, ACS_HLINE, 38);
+  mvwprintw(neuro_panel_, viewer_sep, 2, " VIEWER > LLM ");
+  mvwprintw(neuro_panel_, viewer_label, 1, "Type in viewer terminal:");
+
+  // Read last line from user_chat.txt to show current viewer message.
+  {
+    std::ifstream vf("data/user_chat.txt");
+    std::string last;
+    if (vf.is_open()) {
+      std::string ln;
+      while (std::getline(vf, ln)) {
+        if (!ln.empty()) last = ln;
+      }
+    }
+    if (last.empty()) last = "(no message yet)";
+    if (last.length() > 36) last = last.substr(0, 33) + "...";
+    mvwprintw(neuro_panel_, viewer_msg_row, 1, "> %s", last.c_str());
+  }
+
+  // LLM thoughts (fill rows 1 to viewer_sep - 1).
+  int row = 1;
+  for (auto it = lines.rbegin(); it != lines.rend() && row < viewer_sep - 1; ++it, ++row) {
+    std::string text = *it;
+    if (text.length() > 36) text = text.substr(0, 33) + "...";
+    mvwprintw(neuro_panel_, row, 1, "%s", text.c_str());
+  }
+  wrefresh(neuro_panel_);
+}
+#endif
 
 #ifdef UNIT_TESTS
 #include "unit_tests/CursesDisplay_test.cpp"
